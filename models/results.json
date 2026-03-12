@@ -1,0 +1,121 @@
+{
+  "Logistic Regression": {
+    "accuracy": 0.8098,
+    "precision": 0.7619,
+    "recall": 0.9143,
+    "f1_score": 0.8312,
+    "roc_auc": 0.9298,
+    "confusion_matrix": [
+      [
+        70,
+        30
+      ],
+      [
+        9,
+        96
+      ]
+    ]
+  },
+  "Decision Tree": {
+    "accuracy": 0.8732,
+    "precision": 0.8624,
+    "recall": 0.8952,
+    "f1_score": 0.8785,
+    "roc_auc": 0.9326,
+    "confusion_matrix": [
+      [
+        85,
+        15
+      ],
+      [
+        11,
+        94
+      ]
+    ]
+  },
+  "Random Forest": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "roc_auc": 1.0,
+    "confusion_matrix": [
+      [
+        100,
+        0
+      ],
+      [
+        0,
+        105
+      ]
+    ]
+  },
+  "SVM": {
+    "accuracy": 0.9268,
+    "precision": 0.9167,
+    "recall": 0.9429,
+    "f1_score": 0.9296,
+    "roc_auc": 0.9771,
+    "confusion_matrix": [
+      [
+        91,
+        9
+      ],
+      [
+        6,
+        99
+      ]
+    ]
+  },
+  "KNN": {
+    "accuracy": 0.8634,
+    "precision": 0.8738,
+    "recall": 0.8571,
+    "f1_score": 0.8654,
+    "roc_auc": 0.9629,
+    "confusion_matrix": [
+      [
+        87,
+        13
+      ],
+      [
+        15,
+        90
+      ]
+    ]
+  },
+  "Na\u00efve Bayes": {
+    "accuracy": 0.8293,
+    "precision": 0.807,
+    "recall": 0.8762,
+    "f1_score": 0.8402,
+    "roc_auc": 0.9043,
+    "confusion_matrix": [
+      [
+        78,
+        22
+      ],
+      [
+        13,
+        92
+      ]
+    ]
+  },
+  "Gradient Boosting": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "roc_auc": 1.0,
+    "confusion_matrix": [
+      [
+        100,
+        0
+      ],
+      [
+        0,
+        105
+      ]
+    ]
+  }
+}

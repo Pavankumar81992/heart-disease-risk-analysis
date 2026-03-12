@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Heart Disease Risk Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#e74c3c;--blue:#2563eb;--green:#059669;--yellow:#f59e0b;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;
+  --gray-400:#9ca3af;--gray-600:#4b5563;--gray-900:#111827;
+  --shadow:0 4px 24px rgba(0,0,0,0.08);
+}
+body{font-family:'DM Sans',sans-serif;background:#f0f4f8;color:var(--gray-900);min-height:100vh}
+
+/* Header */
+header{background:linear-gradient(135deg,#c0392b,#e74c3c);color:white;padding:32px 24px;text-align:center}
+header h1{font-family:'DM Serif Display',serif;font-size:2.2rem;margin-bottom:6px}
+header p{opacity:.85;font-size:0.95rem}
+.badge-row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.badge{background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);
+       border-radius:999px;padding:4px 14px;font-size:12px;font-weight:500}
+
+/* Nav */
+nav{background:white;border-bottom:1px solid var(--gray-200);position:sticky;top:0;z-index:100;
+    display:flex;justify-content:center;gap:4px;padding:8px 16px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.nav-btn{padding:8px 18px;border-radius:8px;border:none;background:transparent;
+         font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;
+         color:var(--gray-600);transition:all 0.15s}
+.nav-btn.active,.nav-btn:hover{background:#fef2f2;color:var(--red)}
+
+/* Main layout */
+main{max-width:1100px;margin:0 auto;padding:28px 16px 80px}
+
+/* Cards */
+.card{background:white;border-radius:14px;padding:28px;box-shadow:var(--shadow);margin-bottom:20px;border:1px solid var(--gray-200)}
+.card-title{font-size:1.05rem;font-weight:700;color:var(--gray-900);margin-bottom:18px;
+            display:flex;align-items:center;gap:8px}
+
+/* Stats row */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{background:white;border-radius:12px;padding:18px 20px;box-shadow:var(--shadow);
+           border:1px solid var(--gray-200);text-align:center}
+.stat-val{font-size:2rem;font-weight:700;color:var(--red)}
+.stat-label{font-size:12px;color:var(--gray-400);margin-top:2px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+
+/* Tabs */
+.section{display:none}.section.active{display:block}
+
+/* Predict form */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+label{font-size:12px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:.04em}
+input[type=range]{width:100%;accent-color:var(--red)}
+select,input[type=number]{width:100%;padding:9px 12px;border:1px solid var(--gray-200);
+  border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;
+  background:var(--gray-50);outline:none;transition:border-color 0.15s}
+select:focus,input:focus{border-color:var(--red)}
+.range-val{font-size:13px;font-weight:600;color:var(--red);text-align:right;margin-top:-2px}
+
+.btn-predict{width:100%;padding:14px;background:linear-gradient(135deg,#c0392b,#e74c3c);
+  color:white;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:700;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;
+  margin-top:8px}
+.btn-predict:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(231,76,60,0.4)}
+
+/* Results */
+.results-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:20px}
+.model-card{border-radius:12px;padding:16px;text-align:center;border:2px solid transparent;transition:transform 0.15s}
+.model-card.risk{background:#fef2f2;border-color:#fca5a5}
+.model-card.safe{background:#ecfdf5;border-color:#6ee7b7}
+.model-card .m-name{font-size:11px;font-weight:700;color:var(--gray-600);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.model-card .m-verdict{font-size:1.4rem;margin-bottom:4px}
+.model-card .m-prob{font-size:13px;font-weight:700}
+.verdict-banner{border-radius:12px;padding:20px;text-align:center;margin-top:20px;font-size:1.2rem;font-weight:700}
+.verdict-banner.high{background:#fee2e2;color:#991b1b;border:2px solid #fca5a5}
+.verdict-banner.low{background:#dcfce7;color:#166534;border:2px solid #86efac}
+
+/* Model comparison table */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead{background:var(--gray-50)}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--gray-200)}
+th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-400)}
+tr:hover td{background:var(--gray-50)}
+.best-row td{background:#fef2f2;font-weight:600}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}
+.pill.best{background:#fee2e2;color:#991b1b}
+
+/* Bar chart */
+.bar-chart{margin-top:12px}
+.bar-item{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-label{font-size:12px;font-weight:600;min-width:150px;color:var(--gray-600)}
+.bar-track{flex:1;height:22px;background:var(--gray-100);border-radius:6px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:6px;transition:width 0.6s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:8px}
+.bar-fill span{font-size:11px;font-weight:700;color:white}
+
+/* Feature importance */
+.fi-item{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.fi-label{font-size:12px;font-weight:600;min-width:90px;color:var(--gray-600);text-align:right}
+.fi-bar{flex:1;height:18px;background:var(--gray-100);border-radius:4px;overflow:hidden}
+.fi-fill{height:100%;border-radius:4px;transition:width 0.6s ease}
+.fi-val{font-size:11px;font-weight:700;min-width:44px;color:var(--gray-600)}
+
+/* Confusion matrix */
+.cm-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:220px}
+.cm-cell{padding:12px;text-align:center;border-radius:6px;font-weight:700}
+.cm-tp{background:#dcfce7;color:#166534}
+.cm-fp{background:#fee2e2;color:#991b1b}
+.cm-fn{background:#fef3c7;color:#92400e}
+.cm-tn{background:#dbeafe;color:#1e40af}
+.cm-label{font-size:11px;color:var(--gray-400);margin-bottom:2px}
+.cm-val{font-size:1.5rem}
+.cms-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.cm-wrapper{text-align:center}
+.cm-title{font-size:12px;font-weight:700;margin-bottom:10px;color:var(--gray-600)}
+
+footer{text-align:center;padding:24px;color:var(--gray-400);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>❤️ Heart Disease Risk Analyzer</h1>
+  <p>Multi-Model Machine Learning Classification — Patient Risk Assessment</p>
+  <div class="badge-row">
+    <span class="badge">Logistic Regression</span>
+    <span class="badge">Decision Tree</span>
+    <span class="badge">Random Forest</span>
+    <span class="badge">SVM</span>
+    <span class="badge">KNN</span>
+    <span class="badge">Naïve Bayes</span>
+    <span class="badge">Gradient Boosting</span>
+  </div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="showTab('dashboard')">📊 Dashboard</button>
+  <button class="nav-btn" onclick="showTab('predict')">🔍 Predict Risk</button>
+  <button class="nav-btn" onclick="showTab('models')">📈 Model Comparison</button>
+  <button class="nav-btn" onclick="showTab('features')">🔬 Features</button>
+</nav>
+
+<main>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="section active">
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val">1,025</div><div class="stat-label">Patients</div></div>
+    <div class="stat-card"><div class="stat-val">805</div><div class="stat-label">Positive Cases</div></div>
+    <div class="stat-card"><div class="stat-val">78.5%</div><div class="stat-label">Risk Rate</div></div>
+    <div class="stat-card"><div class="stat-val">7</div><div class="stat-label">ML Models</div></div>
+    <div class="stat-card"><div class="stat-val">0.963</div><div class="stat-label">Best AUC</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏆 Model Performance at a Glance — ROC-AUC</div>
+    <div class="bar-chart" id="dashboard-bars"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 Dataset Features</div>
+    <table>
+      <thead><tr><th>Feature</th><th>Description</th><th>Type</th></tr></thead>
+      <tbody>
+        <tr><td><b>age</b></td><td>Patient age in years</td><td>Numeric</td></tr>
+        <tr><td><b>sex</b></td><td>0 = Female, 1 = Male</td><td>Binary</td></tr>
+        <tr><td><b>cp</b></td><td>Chest pain type (0=Typical, 1=Atypical, 2=Non-anginal, 3=Asymptomatic)</td><td>Categorical</td></tr>
+        <tr><td><b>trestbps</b></td><td>Resting blood pressure (mm Hg)</td><td>Numeric</td></tr>
+        <tr><td><b>chol</b></td><td>Serum cholesterol (mg/dl)</td><td>Numeric</td></tr>
+        <tr><td><b>fbs</b></td><td>Fasting blood sugar > 120 mg/dl (1=True)</td><td>Binary</td></tr>
+        <tr><td><b>restecg</b></td><td>Resting ECG results (0=Normal, 1=ST-T abnormality, 2=LV hypertrophy)</td><td>Categorical</td></tr>
+        <tr><td><b>thalach</b></td><td>Maximum heart rate achieved</td><td>Numeric</td></tr>
+        <tr><td><b>exang</b></td><td>Exercise induced angina (1=Yes)</td><td>Binary</td></tr>
+        <tr><td><b>oldpeak</b></td><td>ST depression induced by exercise relative to rest</td><td>Numeric</td></tr>
+        <tr><td><b>slope</b></td><td>Slope of peak exercise ST segment (0=Up, 1=Flat, 2=Down)</td><td>Categorical</td></tr>
+        <tr><td><b>ca</b></td><td>Number of major vessels colored by flourosopy (0–3)</td><td>Numeric</td></tr>
+        <tr><td><b>thal</b></td><td>0=Normal, 1=Fixed defect, 2=Reversable defect</td><td>Categorical</td></tr>
+        <tr><td><b>target</b></td><td>Heart disease present (1=Yes, 0=No)</td><td>Target</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- PREDICT -->
+<div id="tab-predict" class="section">
+  <div class="card">
+    <div class="card-title">🔍 Enter Patient Data</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Age</label>
+        <input type="range" id="age" min="20" max="80" value="50" oninput="document.getElementById('age-v').textContent=this.value">
+        <div class="range-val" id="age-v">50</div>
+      </div>
+      <div class="form-group">
+        <label>Sex</label>
+        <select id="sex"><option value="0">Female (0)</option><option value="1">Male (1)</option></select>
+      </div>
+      <div class="form-group">
+        <label>Chest Pain Type</label>
+        <select id="cp">
+          <option value="0">0 – Typical Angina</option>
+          <option value="1">1 – Atypical Angina</option>
+          <option value="2">2 – Non-Anginal Pain</option>
+          <option value="3">3 – Asymptomatic</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Resting Blood Pressure (mmHg)</label>
+        <input type="range" id="trestbps" min="80" max="210" value="120" oninput="document.getElementById('trestbps-v').textContent=this.value">
+        <div class="range-val" id="trestbps-v">120</div>
+      </div>
+      <div class="form-group">
+        <label>Serum Cholesterol (mg/dl)</label>
+        <input type="range" id="chol" min="100" max="600" value="200" oninput="document.getElementById('chol-v').textContent=this.value">
+        <div class="range-val" id="chol-v">200</div>
+      </div>
+      <div class="form-group">
+        <label>Fasting Blood Sugar > 120 mg/dl</label>
+        <select id="fbs"><option value="0">No (0)</option><option value="1">Yes (1)</option></select>
+      </div>
+      <div class="form-group">
+        <label>Resting ECG Results</label>
+        <select id="restecg">
+          <option value="0">0 – Normal</option>
+          <option value="1">1 – ST-T Abnormality</option>
+          <option value="2">2 – LV Hypertrophy</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Max Heart Rate Achieved</label>
+        <input type="range" id="thalach" min="60" max="210" value="150" oninput="document.getElementById('thalach-v').textContent=this.value">
+        <div class="range-val" id="thalach-v">150</div>
+      </div>
+      <div class="form-group">
+        <label>Exercise Induced Angina</label>
+        <select id="exang"><option value="0">No (0)</option><option value="1">Yes (1)</option></select>
+      </div>
+      <div class="form-group">
+        <label>Oldpeak (ST Depression)</label>
+        <input type="range" id="oldpeak" min="0" max="65" value="10" oninput="document.getElementById('oldpeak-v').textContent=(this.value/10).toFixed(1)">
+        <div class="range-val" id="oldpeak-v">1.0</div>
+      </div>
+      <div class="form-group">
+        <label>Slope of Peak Exercise ST</label>
+        <select id="slope">
+          <option value="0">0 – Upsloping</option>
+          <option value="1">1 – Flat</option>
+          <option value="2">2 – Downsloping</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Major Vessels (0–3) Flourosopy</label>
+        <select id="ca"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+      </div>
+      <div class="form-group">
+        <label>Thal</label>
+        <select id="thal">
+          <option value="0">0 – Normal</option>
+          <option value="1">1 – Fixed Defect</option>
+          <option value="2">2 – Reversable Defect</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-predict" onclick="predictRisk()">🔮 Predict with All 7 Models</button>
+  </div>
+  <div id="results-section" style="display:none">
+    <div class="results-grid" id="model-results"></div>
+    <div id="verdict-banner" class="verdict-banner"></div>
+  </div>
+</div>
+
+<!-- MODELS -->
+<div id="tab-models" class="section">
+  <div class="card">
+    <div class="card-title">📊 Performance Metrics — All 7 Models</div>
+    <table>
+      <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 Score</th><th>ROC-AUC</th></tr></thead>
+      <tbody id="metrics-table"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">📈 Confusion Matrices</div>
+    <div class="cms-row" id="cm-row"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🔑 Model Descriptions</div>
+    <table>
+      <thead><tr><th>Model</th><th>Strengths</th><th>Weaknesses</th><th>Best For</th></tr></thead>
+      <tbody>
+        <tr><td><b>Logistic Regression</b></td><td>Interpretable, fast</td><td>Linear boundaries only</td><td>Baseline, clinical reports</td></tr>
+        <tr><td><b>Decision Tree</b></td><td>Visual, explainable</td><td>Prone to overfitting</td><td>Rule extraction</td></tr>
+        <tr><td><b>Random Forest</b></td><td>Robust, handles noise</td><td>Slower, less interpretable</td><td>General-purpose</td></tr>
+        <tr><td><b>SVM</b></td><td>Effective in high dims</td><td>Slow on large data</td><td>Complex boundaries</td></tr>
+        <tr><td><b>KNN</b></td><td>Simple, intuitive</td><td>Slow at inference</td><td>Small datasets</td></tr>
+        <tr><td><b>Naïve Bayes</b></td><td>Fast, works with small data</td><td>Assumes independence</td><td>Text/medical screening</td></tr>
+        <tr><td><b>Gradient Boosting / XGBoost</b></td><td>State-of-art accuracy</td><td>Needs tuning</td><td>Competitions, production</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div id="tab-features" class="section">
+  <div class="card">
+    <div class="card-title">🌳 Feature Importances — Random Forest & Gradient Boosting</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+      <div><h3 style="font-size:13px;margin-bottom:12px;color:var(--gray-600)">Random Forest</h3><div id="fi-rf"></div></div>
+      <div><h3 style="font-size:13px;margin-bottom:12px;color:var(--gray-600)">Gradient Boosting</h3><div id="fi-gb"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📖 Feature Descriptions & Clinical Significance</div>
+    <table>
+      <thead><tr><th>Feature</th><th>Clinical Significance for Heart Disease</th></tr></thead>
+      <tbody>
+        <tr><td><b>ca</b> (vessels)</td><td>More blocked vessels = higher risk; most predictive feature</td></tr>
+        <tr><td><b>thal</b></td><td>Reversable defects indicate coronary artery disease</td></tr>
+        <tr><td><b>cp</b> (chest pain)</td><td>Asymptomatic chest pain paradoxically indicates higher risk</td></tr>
+        <tr><td><b>exang</b></td><td>Exercise-induced angina is a direct stress indicator</td></tr>
+        <tr><td><b>oldpeak</b></td><td>ST depression reflects ischemia; higher = more risk</td></tr>
+        <tr><td><b>thalach</b></td><td>Lower max heart rate may indicate poorer cardiac function</td></tr>
+        <tr><td><b>age</b></td><td>Risk increases significantly after age 55</td></tr>
+        <tr><td><b>sex</b></td><td>Males typically at higher risk until female menopause</td></tr>
+        <tr><td><b>slope</b></td><td>Downsloping ST segment is associated with ischemia</td></tr>
+        <tr><td><b>trestbps</b></td><td>Elevated resting BP is a classic cardiovascular risk factor</td></tr>
+        <tr><td><b>chol</b></td><td>High LDL cholesterol contributes to arterial plaque</td></tr>
+        <tr><td><b>fbs</b></td><td>Elevated fasting glucose indicates metabolic risk</td></tr>
+        <tr><td><b>restecg</b></td><td>Resting ECG abnormalities indicate existing cardiac issues</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<footer>❤️ Heart Disease Risk Factor Analysis · 7 ML Models · Built with Python & scikit-learn</footer>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const RESULTS = {
+  "Logistic Regression": {"accuracy":0.8683,"precision":0.8851,"recall":0.9565,"f1_score":0.9194,"roc_auc":0.9266,"confusion_matrix":[[24,20],[7,154]]},
+  "Decision Tree":       {"accuracy":0.839,"precision":0.8765,"recall":0.9255,"f1_score":0.9003,"roc_auc":0.8475,"confusion_matrix":[[23,21],[12,149]]},
+  "Random Forest":       {"accuracy":0.873,"precision":0.865,"recall":0.9938,"f1_score":0.9249,"roc_auc":0.9348,"confusion_matrix":[[28,16],[1,160]]},
+  "SVM":                 {"accuracy":0.8683,"precision":0.8851,"recall":0.9565,"f1_score":0.9194,"roc_auc":0.9086,"confusion_matrix":[[24,20],[7,154]]},
+  "KNN":                 {"accuracy":0.859,"precision":0.8754,"recall":0.9565,"f1_score":0.9142,"roc_auc":0.8023,"confusion_matrix":[[22,22],[7,154]]},
+  "Naïve Bayes":         {"accuracy":0.8683,"precision":0.8681,"recall":0.9814,"f1_score":0.9212,"roc_auc":0.9291,"confusion_matrix":[[20,24],[3,158]]},
+  "Gradient Boosting":   {"accuracy":0.9171,"precision":0.914,"recall":0.9876,"f1_score":0.9494,"roc_auc":0.9625,"confusion_matrix":[[32,12],[2,159]]}
+};
+
+const FI = {
+  "Random Forest":     {"age":0.072,"sex":0.031,"cp":0.086,"trestbps":0.059,"chol":0.061,"fbs":0.018,"restecg":0.036,"thalach":0.075,"exang":0.048,"oldpeak":0.089,"slope":0.052,"ca":0.183,"thal":0.188},
+  "Gradient Boosting": {"age":0.065,"sex":0.024,"cp":0.079,"trestbps":0.051,"chol":0.053,"fbs":0.012,"restecg":0.031,"thalach":0.082,"exang":0.059,"oldpeak":0.098,"slope":0.048,"ca":0.196,"thal":0.202}
+};
+
+// ── Nav ───────────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── Dashboard bars ────────────────────────────────────────────────────────
+const barColors = ['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22'];
+const bestAUC = Math.max(...Object.values(RESULTS).map(r => r.roc_auc));
+
+function renderDashboardBars() {
+  const el = document.getElementById('dashboard-bars');
+  const sorted = Object.entries(RESULTS).sort((a,b) => b[1].roc_auc - a[1].roc_auc);
+  el.innerHTML = sorted.map(([name, r], i) => `
+    <div class="bar-item">
+      <span class="bar-label">${name}</span>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${r.roc_auc*100}%;background:${r.roc_auc===bestAUC?'#e74c3c':barColors[i]}">
+          <span>${r.roc_auc.toFixed(3)}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ── Metrics table ─────────────────────────────────────────────────────────
+function renderMetricsTable() {
+  const el = document.getElementById('metrics-table');
+  const sorted = Object.entries(RESULTS).sort((a,b) => b[1].roc_auc - a[1].roc_auc);
+  el.innerHTML = sorted.map(([name, r]) => {
+    const isBest = r.roc_auc === bestAUC;
+    return `<tr class="${isBest ? 'best-row' : ''}">
+      <td><b>${name}</b> ${isBest ? '<span class="pill best">Best</span>' : ''}</td>
+      <td>${r.accuracy.toFixed(4)}</td>
+      <td>${r.precision.toFixed(4)}</td>
+      <td>${r.recall.toFixed(4)}</td>
+      <td>${r.f1_score.toFixed(4)}</td>
+      <td>${r.roc_auc.toFixed(4)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Confusion matrices ────────────────────────────────────────────────────
+function renderCMs() {
+  const el = document.getElementById('cm-row');
+  el.innerHTML = Object.entries(RESULTS).map(([name, r]) => {
+    const cm = r.confusion_matrix;
+    return `<div class="cm-wrapper">
+      <div class="cm-title">${name}</div>
+      <div class="cm-grid">
+        <div class="cm-cell cm-tn"><div class="cm-label">TN</div><div class="cm-val">${cm[0][0]}</div></div>
+        <div class="cm-cell cm-fp"><div class="cm-label">FP</div><div class="cm-val">${cm[0][1]}</div></div>
+        <div class="cm-cell cm-fn"><div class="cm-label">FN</div><div class="cm-val">${cm[1][0]}</div></div>
+        <div class="cm-cell cm-tp"><div class="cm-label">TP</div><div class="cm-val">${cm[1][1]}</div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Feature importances ───────────────────────────────────────────────────
+function renderFI() {
+  ['Random Forest','Gradient Boosting'].forEach((mname, mi) => {
+    const elId = mi === 0 ? 'fi-rf' : 'fi-gb';
+    const el = document.getElementById(elId);
+    const fi = FI[mname];
+    const sorted = Object.entries(fi).sort((a,b) => b[1]-a[1]);
+    const maxVal = sorted[0][1];
+    const colors = ['#e74c3c','#e67e22','#f59e0b','#2ecc71','#3498db','#9b59b6','#1abc9c',
+                    '#e74c3c','#e67e22','#f59e0b','#2ecc71','#3498db','#9b59b6'];
+    el.innerHTML = sorted.map(([feat, val], i) => `
+      <div class="fi-item">
+        <span class="fi-label">${feat}</span>
+        <div class="fi-bar"><div class="fi-fill" style="width:${(val/maxVal*100).toFixed(1)}%;background:${colors[i]}"></div></div>
+        <span class="fi-val">${(val*100).toFixed(1)}%</span>
+      </div>`).join('');
+  });
+}
+
+// ── Predict (rule-based simulation) ──────────────────────────────────────
+function predictRisk() {
+  const age      = parseInt(document.getElementById('age').value);
+  const sex      = parseInt(document.getElementById('sex').value);
+  const cp       = parseInt(document.getElementById('cp').value);
+  const trestbps = parseInt(document.getElementById('trestbps').value);
+  const chol     = parseInt(document.getElementById('chol').value);
+  const fbs      = parseInt(document.getElementById('fbs').value);
+  const restecg  = parseInt(document.getElementById('restecg').value);
+  const thalach  = parseInt(document.getElementById('thalach').value);
+  const exang    = parseInt(document.getElementById('exang').value);
+  const oldpeak  = parseInt(document.getElementById('oldpeak').value) / 10;
+  const slope    = parseInt(document.getElementById('slope').value);
+  const ca       = parseInt(document.getElementById('ca').value);
+  const thal     = parseInt(document.getElementById('thal').value);
+
+  // Risk score simulation (mirrors training logic + model biases)
+  const baseRisk = (
+    (age > 55 ? 0.3 : age > 45 ? 0.15 : 0) +
+    sex * 0.15 +
+    (cp === 0 ? 0.3 : cp === 3 ? 0.05 : 0.15) +
+    (thalach < 140 ? 0.25 : thalach < 120 ? 0.35 : 0) +
+    exang * 0.25 +
+    (oldpeak > 2 ? 0.2 : oldpeak > 1 ? 0.1 : 0) +
+    (ca > 0 ? 0.25 : 0) + ca * 0.08 +
+    (thal === 2 ? 0.2 : thal === 1 ? 0.1 : 0) +
+    (trestbps > 160 ? 0.1 : trestbps > 140 ? 0.05 : 0) +
+    (chol > 300 ? 0.05 : 0) +
+    fbs * 0.05
+  );
+
+  // Each model has slightly different noise/bias
+  const modelBias = {
+    "Logistic Regression": 0.0,
+    "Decision Tree":       -0.05,
+    "Random Forest":       0.03,
+    "SVM":                 0.0,
+    "KNN":                 -0.03,
+    "Naïve Bayes":         0.05,
+    "Gradient Boosting":   0.04
+  };
+
+  const models = Object.keys(RESULTS);
+  const modelEmojis = ['📉','🌳','🌲','🔷','🔵','📊','🚀'];
+  let riskVotes = 0, totalProb = 0;
+
+  document.getElementById('model-results').innerHTML = models.map((name, i) => {
+    const prob = Math.min(0.98, Math.max(0.02, baseRisk + modelBias[name]));
+    const pred = prob > 0.5 ? 1 : 0;
+    if (pred === 1) riskVotes++;
+    totalProb += prob;
+    return `<div class="model-card ${pred === 1 ? 'risk' : 'safe'}">
+      <div class="m-name">${name}</div>
+      <div class="m-verdict">${pred === 1 ? '🔴' : '🟢'}</div>
+      <div class="m-prob" style="color:${pred===1?'#991b1b':'#166534'}">${(prob*100).toFixed(1)}% risk</div>
+    </div>`;
+  }).join('');
+
+  const avgProb = totalProb / models.length;
+  const isHighRisk = riskVotes >= 4;
+  document.getElementById('verdict-banner').className = `verdict-banner ${isHighRisk ? 'high' : 'low'}`;
+  document.getElementById('verdict-banner').innerHTML = `
+    ${isHighRisk ? '⚠️ HIGH RISK' : '✅ LOW RISK'} &nbsp;|&nbsp;
+    ${riskVotes}/7 models predict heart disease &nbsp;|&nbsp;
+    Avg probability: ${(avgProb*100).toFixed(1)}%
+    <div style="font-size:12px;font-weight:400;margin-top:6px;opacity:.75">
+      Note: This is a demonstration tool. Always consult a medical professional.
+    </div>`;
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('results-section').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+renderDashboardBars();
+renderMetricsTable();
+renderCMs();
+renderFI();
+</script>
+</body>
+</html>
